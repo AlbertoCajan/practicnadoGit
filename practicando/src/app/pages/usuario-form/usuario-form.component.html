@@ -1,0 +1,87 @@
+<div class="container">
+  <h2>Registrar Usuario</h2>
+
+  <div class="form-container">
+    <form [formGroup]="formUsuario" (ngSubmit)="guardarUsuario()">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="nombre">Nombre</label>
+          <input 
+            type="text" 
+            id="nombre"
+            formControlName="nombre" 
+            [class.error]="formUsuario.get('nombre')?.invalid && formUsuario.get('nombre')?.touched"
+          >
+          <small *ngIf="formUsuario.get('nombre')?.invalid && formUsuario.get('nombre')?.touched" class="error-text">
+            El nombre es requerido
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input 
+            type="email" 
+            id="email"
+            formControlName="email"
+            [class.error]="formUsuario.get('email')?.invalid && formUsuario.get('email')?.touched"
+          >
+          <small *ngIf="formUsuario.get('email')?.invalid && formUsuario.get('email')?.touched" class="error-text">
+            Email inválido
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="edad">Edad</label>
+          <input 
+            type="number" 
+            id="edad"
+            formControlName="edad"
+            [class.error]="formUsuario.get('edad')?.invalid && formUsuario.get('edad')?.touched"
+          >
+          <small *ngIf="formUsuario.get('edad')?.invalid && formUsuario.get('edad')?.touched" class="error-text">
+            Edad inválida
+          </small>
+        </div>
+
+        <div class="form-group">
+          <button type="submit" class="btn-primary" [disabled]="formUsuario.invalid">
+            {{ usuarioEditandoId ? 'Actualizar' : 'Guardar' }}
+          </button>
+          <button *ngIf="usuarioEditandoId" type="button" class="btn-secondary" (click)="cancelarEdicion()">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <h2 class="lista">Lista de Usuarios</h2>
+  
+  <div class="table-responsive">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Email</th>
+          <th>Edad</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let usuario of usuarios">
+          <td>{{usuario.id}}</td>
+          <td>{{usuario.nombre}}</td>
+          <td>{{usuario.email}}</td>
+          <td>{{usuario.edad}}</td>
+          <td>
+            <button class="btn-edit" (click)="editarUsuario(usuario)">Editar</button>
+          </td>
+        </tr>
+        <tr *ngIf="usuarios.length === 0">
+          <td colspan="5" class="text-center">No hay usuarios registrados</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

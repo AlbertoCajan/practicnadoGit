@@ -1,0 +1,169 @@
+<div class="container">
+  <h2>Gestión de Productos</h2>
+
+  <!-- Formulario de Producto -->
+  <div class="form-card">
+    <h3>{{ productoEditandoId ? 'Editar Producto' : 'Registrar Nuevo Producto' }}</h3>
+    <form [formGroup]="formProducto" (ngSubmit)="guardarProducto()">
+      <div class="form-row">
+        <div class="form-group">
+          <label for="nombre">Nombre del Producto *</label>
+          <input 
+            type="text" 
+            id="nombre"
+            formControlName="nombre" 
+            placeholder="Ej: Laptop Gaming"
+            [class.error]="formProducto.get('nombre')?.invalid && formProducto.get('nombre')?.touched"
+          >
+          <small *ngIf="formProducto.get('nombre')?.invalid && formProducto.get('nombre')?.touched" class="error-text">
+            El nombre es requerido (mínimo 3 caracteres)
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="categoria">Categoría *</label>
+          <select 
+            id="categoria"
+            formControlName="categoria"
+            [class.error]="formProducto.get('categoria')?.invalid && formProducto.get('categoria')?.touched"
+          >
+            <option value="">Seleccione una categoría</option>
+            <option *ngFor="let cat of categorias" [value]="cat">{{cat}}</option>
+          </select>
+          <small *ngIf="formProducto.get('categoria')?.invalid && formProducto.get('categoria')?.touched" class="error-text">
+            Debe seleccionar una categoría
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="stock">Stock *</label>
+          <input 
+            type="number" 
+            id="stock"
+            formControlName="stock"
+            min="0"
+            [class.error]="formProducto.get('stock')?.invalid && formProducto.get('stock')?.touched"
+          >
+          <small *ngIf="formProducto.get('stock')?.invalid && formProducto.get('stock')?.touched" class="error-text">
+            El stock debe ser mayor o igual a 0
+          </small>
+        </div>
+
+        <!-- NUEVO CAMPO PRECIO -->
+        <div class="form-group">
+          <label for="precio">Precio *</label>
+          <input 
+            type="number" 
+            id="precio"
+            formControlName="precio"
+            step="0.01"
+            min="0"
+            [class.error]="formProducto.get('precio')?.invalid && formProducto.get('precio')?.touched"
+            placeholder="0.00"
+          >
+          <small *ngIf="formProducto.get('precio')?.invalid && formProducto.get('precio')?.touched" class="error-text">
+            El precio es requerido y debe ser mayor a 0
+          </small>
+        </div>
+
+        <div class="form-group button-group">
+          <button type="submit" class="btn-primary" [disabled]="formProducto.invalid || submitting">
+            {{ submitting ? 'Procesando...' : (productoEditandoId ? 'Actualizar' : 'Guardar') }}
+          </button>
+          <button *ngIf="productoEditandoId" type="button" class="btn-secondary" (click)="cancelarEdicion()">
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Filtros -->
+  <div class="filtros-card">
+    <div class="filtros-row">
+      <div class="filtro-group">
+        <label for="filtroCategoria">Filtrar por Categoría:</label>
+        <select id="filtroCategoria" [(ngModel)]="filtroCategoria" (change)="filtrarPorCategoria()">
+          <option value="">Todas las categorías</option>
+          <option *ngFor="let cat of categorias" [value]="cat">{{cat}}</option>
+        </select>
+      </div>
+      <button *ngIf="filtroCategoria" class="btn-clear" (click)="limpiarFiltro()">
+        Limpiar Filtro
+      </button>
+    </div>
+  </div>
+
+  <!-- Lista de Productos -->
+  <h3 class="lista-titulo">Lista de Productos</h3>
+  
+  <div class="loading-spinner" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Cargando productos...</p>
+  </div>
+
+  <div class="table-responsive" *ngIf="!loading">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Categoría</th>
+          <th>Stock</th>
+          <th>Precio</th>  <!-- NUEVA COLUMNA -->
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let producto of productos">
+          <td>{{producto.id}}</td>
+          <td>{{producto.nombre}}</td>
+          <td>
+            <span class="categoria-badge">{{producto.categoria}}</span>
+          </td>
+          <td>
+            <div *ngIf="!stockEditando[producto.id!]; else editStock">
+              <span class="stock-badge" [ngClass]="getStockClass(producto.stock)">
+                {{producto.stock}} unidades
+              </span>
+              <button class="btn-edit-stock" (click)="iniciarEdicionStock(producto)" title="Editar stock">
+                
+              </button>
+            </div>
+            <ng-template #editStock>
+              <div class="stock-edit-form">
+                <input 
+                  type="number" 
+                  #stockInput
+                  [value]="producto.stock"
+                  min="0"
+                  class="stock-input"
+                  (keyup.enter)="actualizarStock(producto, stockInput.value)"
+                >
+                <button class="btn-save" (click)="actualizarStock(producto, stockInput.value)">✓</button>
+                <button class="btn-cancel" (click)="cancelarEdicionStock(producto.id!)">✗</button>
+              </div>
+            </ng-template>
+          </td>
+          <td>
+            <span class="precio">{{ producto.precio | currency:'COP':'symbol-narrow':'1.2-2' }}</span>
+           
+          </td>
+          <td class="acciones">
+            <button class="btn-edit" (click)="editarProducto(producto)" title="Editar producto">
+               Editar
+            </button>
+            <button class="btn-delete" (click)="eliminarProducto(producto.id!)" title="Eliminar producto">
+               Eliminar
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="productos.length === 0">
+          <td colspan="6" class="text-center">  <!-- Cambiado de 5 a 6 columnas -->
+            No hay productos registrados
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

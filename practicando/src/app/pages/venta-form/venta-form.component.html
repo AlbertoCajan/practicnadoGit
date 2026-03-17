@@ -1,0 +1,155 @@
+<div class="container">
+  <h2>Sistema de Ventas</h2>
+  <div class="form-card">
+    <h3>{{ ventaEditandoId ? 'Editar Venta' : 'Registrar Nueva Venta' }}</h3>
+    <form [formGroup]="formVenta" (ngSubmit)="guardarVenta()">
+      <div class="form-group">
+        <label for="usuario">Cliente *</label>
+        <select 
+          id="usuario"
+          formControlName="usuarioId"
+          [class.error]="formVenta.get('usuarioId')?.invalid && formVenta.get('usuarioId')?.touched"
+        >
+          <option value="">Seleccione un cliente</option>
+          <option *ngFor="let usuario of usuarios" [value]="usuario.id">
+            {{usuario.nombre}} ({{usuario.email}})
+          </option>
+        </select>
+        <small *ngIf="formVenta.get('usuarioId')?.invalid && formVenta.get('usuarioId')?.touched" class="error-text">
+          Debe seleccionar un cliente
+        </small>
+      </div>
+      <h4>Productos</h4>
+      <div formArrayName="detalles">
+        <div *ngFor="let detalle of detallesArray.controls; let i = index" [formGroupName]="i" class="detalle-row">
+          <div class="detalle-form">
+            <div class="form-group">
+              <label [for]="'producto-' + i">Producto</label>
+              <select 
+                [id]="'producto-' + i"
+                formControlName="productoId"
+                (change)="calcularSubtotal(i)"
+              >
+                <option value="">Seleccione</option>
+                <option *ngFor="let producto of productos" [value]="producto.id" [disabled]="producto.stock === 0">
+                  {{producto.nombre}} - ${{producto.precio | number:'1.2-2'}} (Stock: {{producto.stock}})
+                </option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label [for]="'cantidad-' + i">Cantidad</label>
+              <input 
+                [id]="'cantidad-' + i"
+                type="number"
+                formControlName="cantidad"
+                min="1"
+                (input)="calcularSubtotal(i)"
+              >
+            </div>
+
+            <div class="subtotal-group">
+              <label>Subtotal</label>
+              <div class="subtotal">
+                ${{ calcularSubtotal(i) | number:'1.2-2' }}
+              </div>
+            </div>
+
+            <button type="button" class="btn-remove" (click)="eliminarDetalle(i)" *ngIf="detallesArray.length > 1">
+              ✖
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botón Agregar Producto -->
+      <button type="button" class="btn-add" (click)="agregarDetalle()">
+        + Agregar Producto
+      </button>
+
+      <!-- Total -->
+      <div class="total-container">
+        <span class="total-label">TOTAL:</span>
+        <span class="total-amount">${{ calcularTotal() | number:'1.2-2' }}</span>
+      </div>
+
+      <!-- Botones de Acción -->
+      <div class="button-group">
+        <button type="submit" class="btn-primary" [disabled]="formVenta.invalid || submitting">
+          {{ submitting ? 'Procesando...' : (ventaEditandoId ? 'Actualizar Venta' : 'Registrar Venta') }}
+        </button>
+        <button *ngIf="ventaEditandoId" type="button" class="btn-secondary" (click)="cancelarEdicion()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Filtros -->
+  <div class="filtros-card">
+    <div class="filtros-row">
+      <div class="filtro-group">
+        <label for="filtroUsuario">Filtrar por Cliente:</label>
+        <select id="filtroUsuario" [(ngModel)]="filtroUsuario" (change)="filtrarPorUsuario()">
+          <option value="">Todos los clientes</option>
+          <option *ngFor="let usuario of usuarios" [value]="usuario.id">
+            {{usuario.nombre}}
+          </option>
+        </select>
+      </div>
+      <button *ngIf="filtroUsuario" class="btn-clear" (click)="limpiarFiltro()">
+        Limpiar Filtro
+      </button>
+    </div>
+  </div>
+
+  <!-- Lista de Ventas -->
+  <h3 class="lista-titulo">Historial de Ventas</h3>
+  
+  <div class="loading-spinner" *ngIf="loading">
+    <div class="spinner"></div>
+    <p>Cargando ventas...</p>
+  </div>
+
+  <div class="table-responsive" *ngIf="!loading">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Fecha</th>
+          <th>Cliente</th>
+          <th>Productos</th>
+          <th>Total</th>
+          <th>Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let venta of ventas">
+          <td>{{venta.id}}</td>
+          <td>{{formatFecha(venta.fecha!)}}</td>
+          <td>{{getUsuarioNombre(venta.usuarioId)}}</td>
+          <td>
+            <div *ngFor="let detalle of venta.detalles" class="producto-detalle">
+              {{getProductoNombre(detalle.productoId)}} x {{detalle.cantidad}}
+              <span class="detalle-subtotal">${{detalle.subtotal | number:'1.2-2'}}</span>
+            </div>
+          </td>
+          <td class="total-cell">${{venta.total | number:'1.2-2'}}</td>
+          <td class="acciones">
+            <button class="btn-edit" (click)="editarVenta(venta)" title="Editar venta">
+              Editar
+            </button>
+            <button class="btn-delete" (click)="eliminarVenta(venta.id!)" title="Eliminar venta">
+               Eliminar
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="ventas.length === 0">
+          <td colspan="6" class="text-center">
+            No hay ventas registradas
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
